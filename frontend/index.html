@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>WASM Client + Server Processing</title>
+</head>
+<body>
+
+    <h2>Client + Server Cryptography Processing</h2>
+
+    <input id="inputValue" type="number" placeholder="Enter number"><br><br>
+
+    <button onclick="runProcess()">Click</button><br><br>
+
+    <textarea id="outputBox" rows="5" cols="40" readonly></textarea>
+
+    <!-- 1. Your JS must come BEFORE process.js -->
+    <script>
+        var Module = {
+            onRuntimeInitialized: function () {
+                console.log("WASM Loaded");
+            }
+        };
+
+        async function runProcess() {
+            const value = parseInt(document.getElementById("inputValue").value);
+
+            if (!Module._process) {
+                alert("WASM module not loaded yet!");
+                return;
+            }
+
+            const clientOutput = Module._process(value);
+
+            document.getElementById("outputBox").value =
+                "Client Output (WASM): " + clientOutput + "\n";
+
+            const response = await fetch("http://localhost:3000/process", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ value: clientOutput })
+            });
+
+            const data = await response.json();
+
+            document.getElementById("outputBox").value +=
+                "Server Output (API): " + data.serverOutput;
+        }
+    </script>
+
+    <!-- 2. process.js must load LAST -->
+    <script src="process.js"></script>
+
+</body>
+</html>
